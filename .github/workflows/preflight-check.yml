@@ -1,0 +1,37 @@
+name: Supply chain pre-flight
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build baseline fixture and verify checksum
+        run: |
+          make setup
+          ./scripts/verify-artifact.sh archive fixtures/sample-tool.tar.gz fixtures/sample-tool.tar.gz.sha256
+
+      - name: Reject tampered archive
+        run: |
+          ./scripts/simulate-tamper.sh fixtures/sample-tool.tar.gz
+          if ./scripts/verify-artifact.sh archive fixtures/sample-tool.tar.gz fixtures/sample-tool.tar.gz.sha256; then
+            echo "Tampered archive unexpectedly passed verification"
+            exit 1
+          fi
+          make setup
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Verify Chainguard static image signature and OIDC identity
+        run: |
+          ./scripts/verify-artifact.sh image \
+            "cgr.dev/chainguard/static:latest" \
+            "https://token.actions.githubusercontent.com" \
+            "^https://github\.com/chainguard-images/images/\.github/workflows/release\.yaml@refs/heads/main$"
