@@ -1,0 +1,12 @@
+# Generated archive and checksum fixtures
+fixtures/*.tar.gz
+fixtures/*.sha256
+fixtures/work/
+
+# Tmp lab execution folders
+/tmp/preflight-bad-out/
+/tmp/preflight-good-out/
+
+# OS / editor artifacts
+.DS_Store
+*.swp
